@@ -13,18 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: 编译并生成 README
+      - name: 生成 ASM.md
         run: |
           gcc -S -O1 -fno-asynchronous-unwind-tables main.c -o main.s
           gcc -c main.s -o main.o
-          gcc main.o -o app
           objcopy -O binary -j .text main.o code.bin
           {
             echo '# C → 汇编 → 二进制'
-            echo '## 运行结果'
-            echo '```'
-            ./app
-            echo '```'
             echo '## 汇编'
             echo '```asm'
             cat main.s
@@ -37,11 +32,12 @@ jobs:
             echo '```'
             xxd -b code.bin
             echo '```'
-          } > README.md
+          } > ASM.md
       - name: 提交
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md
+          git add ASM.md
           git diff --cached --quiet || git commit -m "更新汇编和二进制"
+          git pull --rebase
           git push
