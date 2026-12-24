@@ -1,19 +1,47 @@
-      - run: |
+name: c-to-asm
+
+on:
+  push:
+    paths: ["main.c", ".github/workflows/asm.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: 编译并生成 README
+        run: |
           gcc -S -O1 -fno-asynchronous-unwind-tables main.c -o main.s
           gcc -c main.s -o main.o
+          gcc main.o -o app
           objcopy -O binary -j .text main.o code.bin
           {
             echo '# C → 汇编 → 二进制'
+            echo '## 运行结果'
+            echo '```'
+            ./app
+            echo '```'
             echo '## 汇编'
             echo '```asm'
             cat main.s
             echo '```'
-            echo '## 机器码对照（十六进制）'
+            echo '## 机器码对照'
             echo '```'
             objdump -d main.o
             echo '```'
-            echo '## 二进制'
+            echo '## 二进制（代码段）'
             echo '```'
             xxd -b code.bin
             echo '```'
           } > README.md
+      - name: 提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git diff --cached --quiet || git commit -m "更新汇编和二进制"
+          git push
