@@ -1,0 +1,29 @@
+name: c-to-asm
+
+on:
+  push:
+    paths: ["main.c"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          {
+            echo '# C 翻译成汇编'
+            echo
+            echo '```asm'
+            gcc -S -O1 -fno-asynchronous-unwind-tables main.c -o -
+            echo '```'
+          } > README.md
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git diff --cached --quiet || git commit -m "更新汇编"
+          git push
